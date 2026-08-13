@@ -1,0 +1,11 @@
+{
+  "build": "CC-QA-2026.08.13-dev.1",
+  "test": "temporary first-surface obstruction",
+  "expectedTileColor": "GREEN",
+  "unfilteredHit": "temporary blocker",
+  "unfilteredColor": null,
+  "filteredHit": "ArenaTiles green tile",
+  "filteredColor": "GREEN",
+  "cleanup": "temporary blocker destroyed",
+  "result": "PASS"
+}

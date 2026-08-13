@@ -1,0 +1,25 @@
+{
+  "build": "CC-QA-2026.08.13-dev.1",
+  "client": {
+    "instances": 868,
+    "triangles": 13586,
+    "drawCalls": 18,
+    "opaque": {"triangles": 12502, "drawCalls": 10},
+    "ui": {"triangles": 46, "drawCalls": 1},
+    "sky": {"triangles": 1038, "drawCalls": 7},
+    "audioBytes": 4774842,
+    "animationBytes": 139261,
+    "unparentedInstances": 42
+  },
+  "server": {
+    "instances": 621,
+    "audioBytes": 0,
+    "animationBytes": 495207,
+    "unparentedInstances": 4
+  },
+  "scriptMemory": {
+    "status": "BLOCKED",
+    "reason": "required Studio flag STUDIOPLAT37936 was unavailable"
+  },
+  "scope": "one-player short local Play snapshot; not a capacity or soak result"
+}

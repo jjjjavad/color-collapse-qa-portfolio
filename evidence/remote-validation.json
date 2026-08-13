@@ -1,0 +1,19 @@
+{
+  "build": "CC-QA-2026.08.13-dev.1",
+  "shop": {
+    "malformed": "invalid_request",
+    "unknownAction": "invalid_item",
+    "oversizedItemId": "invalid_item",
+    "wrongCategory": "wrong_category",
+    "disabledOutfit": "invalid_item",
+    "coinsUnchanged": true,
+    "ownedItemCountUnchanged": true
+  },
+  "dash": {
+    "state": "Lobby",
+    "payloads": ["malformed type", "extreme direction", "ordinary lobby attempt"],
+    "rootDisplacementStuds": 0,
+    "playerAlive": true
+  },
+  "result": "PASS"
+}

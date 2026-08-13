@@ -1,0 +1,39 @@
+Build: CC-QA-2026.08.13-dev.1
+Environment: Roblox Studio local Play, Server DataModel
+Command: require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)
+
+[PASS] ChaosRules_Test > contains one hundred rules
+[PASS] ChaosRules_Test > uses unique rule ids
+[PASS] ChaosRules_Test > uses unique nonempty prompts
+[PASS] ChaosRules_Test > keeps tiers within launch range
+[PASS] ChaosRules_Test > gives every rule warning time
+[PASS] LaunchWorld_Test > contains sixty four arena tiles
+[PASS] LaunchWorld_Test > contains sixteen tiles of each color
+[PASS] LaunchWorld_Test > keeps a home transform on every tile
+[PASS] LaunchWorld_Test > contains no tile symbol gui
+[PASS] LaunchWorld_Test > keeps pylons and glows noncollidable
+[PASS] LaunchWorld_Test > provides the launch remote inventory
+[PASS] LaunchWorld_Test > publishes a development build id
+[PASS] LaunchWorld_Test > keeps collapse sting volume reduced
+[PASS] RoundRules_Test > computes the highest tile surface
+[PASS] RoundRules_Test > rejects an empty tile collection
+[PASS] RoundRules_Test > derives the launch kill line
+[PASS] RoundRules_Test > rejects zero kill depth
+[PASS] RoundRules_Test > eliminates at the kill line
+[PASS] RoundRules_Test > eliminates below the kill line
+[PASS] RoundRules_Test > keeps roots above the kill line
+[PASS] RoundRules_Test > allows a persistent player into a round
+[PASS] RoundRules_Test > blocks an unloaded player
+[PASS] RoundRules_Test > blocks a nonpersistent player
+[PASS] RoundRules_Test > blocks a shop browser
+[PASS] ShopCatalog_Test > keeps outfits disabled
+[PASS] ShopCatalog_Test > exposes five launch categories
+[PASS] ShopCatalog_Test > uses unique category keys
+[PASS] ShopCatalog_Test > keeps visible items in launch categories
+[PASS] ShopCatalog_Test > uses unique catalog ids
+[PASS] ShopCatalog_Test > configures Second Chance safely
+[PASS] ShopCatalog_Test > keeps coin products disabled
+[PASS] ShopCatalog_Test > resolves every equipped default
+[SUMMARY] 32 run, 32 passed, 0 failed, 0.009s
+
+Second clean Play run: 32 run, 32 passed, 0 failed.
