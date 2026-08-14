@@ -19,7 +19,7 @@
 - [x] No known open P0/P1 from executed automated/integration probes.
 - [x] Verified social-count ray defect fixed and retested.
 - [x] Verified nonpersistent reward eligibility defect fixed and unit-tested.
-- [ ] Complete every P1 item in `HUMAN_EXECUTION_CHECKLIST.md`.
+- [ ] Complete every P1 item in the [human execution checklist](human-execution-checklist.md).
 - [ ] Zero open P0/P1 defects after the full run.
 - [ ] Product owner explicitly accepts Y-only hover/teleport risk and color-only accessibility risk, or changes the product policy.
 

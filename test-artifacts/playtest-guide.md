@@ -1,6 +1,6 @@
 # Human Playtest Guide
 
-Use dedicated test accounts and a Limited/private test environment. Never use live Robux. Record every result in `PLAYTEST_RESULTS_TEMPLATE.md` and keep unresolved P0/P1 defects out of a publish build.
+Use dedicated test accounts and a Limited/private test environment. Never use live Robux. Record every result using the structure in the [executed session report](../evidence/playtest-session-report.md) and keep unresolved P0/P1 defects out of a publish build.
 
 ## 1. Prepare
 

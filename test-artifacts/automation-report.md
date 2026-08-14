@@ -8,7 +8,7 @@ Development build `CC-QA-2026.08.13-dev.1` completed two clean Studio Play runs 
 [SUMMARY] 32 run, 32 passed, 0 failed, 0.009s
 ```
 
-The second clean run also returned `{run = 32, passed = 32, failed = 0}`. No failing expectation was weakened or removed.
+The second clean run also returned `{run = 32, passed = 32, failed = 0}`. A portfolio verification run on 2026-08-14 returned the same result in 0.004 seconds. No failing expectation was weakened or removed.
 
 ## Test structure
 

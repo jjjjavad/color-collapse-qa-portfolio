@@ -12,7 +12,9 @@
 
 A profile marked loaded but unable to persist could enter a round, gain visible Coins/Wins locally, and then lose them because saving correctly refused the session.
 
-## Failure path
+## Reproduction
+
+This defect was established through the following conclusive server code path; live DataStore fault injection was intentionally deferred.
 
 1. `PlayerData.Load()` creates a profile and sets `DataLoaded=true` for three outcomes: Ready, Locked, and Offline.
 2. In Locked/Offline outcomes, `canPersist=false`.

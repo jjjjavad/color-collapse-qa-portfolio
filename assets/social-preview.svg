@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">Color Collapse QA portfolio social preview</title>
+  <desc id="desc">Portfolio summary for Mohammadjavad Pourkaveh showing verified project metrics.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07101f"/><stop offset="1" stop-color="#19284b"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect x="0" y="0" width="18" height="640" fill="url(#accent)"/>
+  <circle cx="1180" cy="80" r="250" fill="#22d3ee" opacity=".11"/>
+  <circle cx="1080" cy="660" r="320" fill="#a855f7" opacity=".12"/>
+  <g transform="translate(80 72)">
+    <g>
+      <rect x="0" y="0" width="68" height="68" rx="13" fill="#ef4444"/><rect x="80" y="0" width="68" height="68" rx="13" fill="#3b82f6"/>
+      <rect x="0" y="80" width="68" height="68" rx="13" fill="#22c55e"/><rect x="80" y="80" width="68" height="68" rx="13" fill="#facc15"/>
+    </g>
+    <text x="205" y="39" fill="#67e8f9" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" letter-spacing="3">QA ENGINEERING PORTFOLIO</text>
+    <text x="205" y="105" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="800">Color Collapse</text>
+    <text x="205" y="145" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="24">Launch audit • Roblox multiplayer experience</text>
+  </g>
+  <text x="80" y="302" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700">Evidence first. Risk visible. No unexecuted result presented as a pass.</text>
+  <g transform="translate(80 356)" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+    <g><rect width="250" height="132" rx="20" fill="#ffffff" opacity=".075"/><text x="125" y="57" fill="#fff" font-size="42" font-weight="800">32/32</text><text x="125" y="91" fill="#94a3b8" font-size="17">AUTOMATED CHECKS</text></g>
+    <g transform="translate(270 0)"><rect width="250" height="132" rx="20" fill="#ffffff" opacity=".075"/><text x="125" y="57" fill="#fff" font-size="42" font-weight="800">30</text><text x="125" y="91" fill="#94a3b8" font-size="17">DOCUMENTED CASES</text></g>
+    <g transform="translate(540 0)"><rect width="250" height="132" rx="20" fill="#ffffff" opacity=".075"/><text x="125" y="57" fill="#fff" font-size="42" font-weight="800">25</text><text x="125" y="91" fill="#94a3b8" font-size="17">TRACED REQUIREMENTS</text></g>
+    <g transform="translate(810 0)"><rect width="250" height="132" rx="20" fill="#ffffff" opacity=".075"/><text x="125" y="57" fill="#fff" font-size="42" font-weight="800">2 P1</text><text x="125" y="91" fill="#94a3b8" font-size="17">DEFECTS FIXED</text></g>
+  </g>
+  <text x="80" y="566" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="21">Mohammadjavad Pourkaveh · Manual Testing · Test Automation · Game QA</text>
+</svg>

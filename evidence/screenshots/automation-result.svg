@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-labelledby="title desc">
+  <title id="title">Automation result evidence card</title>
+  <desc id="desc">Rendering of the committed Roblox Studio test output showing 32 tests passed and zero failures.</desc>
+  <rect width="800" height="450" rx="22" fill="#060a12"/>
+  <g transform="translate(28 28)">
+    <rect width="744" height="394" rx="16" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+    <circle cx="26" cy="24" r="6" fill="#ef4444"/><circle cx="46" cy="24" r="6" fill="#facc15"/><circle cx="66" cy="24" r="6" fill="#22c55e"/>
+    <text x="94" y="30" fill="#94a3b8" font-family="Consolas, monospace" font-size="14">Roblox Studio · Server Output</text>
+    <line x1="0" y1="48" x2="744" y2="48" stroke="#334155"/>
+    <g font-family="Consolas, monospace" font-size="16">
+      <text x="24" y="84" fill="#22c55e">[PASS]</text><text x="96" y="84" fill="#cbd5e1">RoundRules_Test · kill-line boundaries</text>
+      <text x="24" y="116" fill="#22c55e">[PASS]</text><text x="96" y="116" fill="#cbd5e1">Catalog_Test · five launch categories</text>
+      <text x="24" y="148" fill="#22c55e">[PASS]</text><text x="96" y="148" fill="#cbd5e1">World_Test · 64 arena tiles</text>
+      <text x="24" y="180" fill="#22c55e">[PASS]</text><text x="96" y="180" fill="#cbd5e1">Remote_Test · hostile requests rejected</text>
+      <text x="24" y="212" fill="#22c55e">[PASS]</text><text x="96" y="212" fill="#cbd5e1">Audio_Test · collapse volume ceiling</text>
+      <text x="24" y="244" fill="#22c55e">[PASS]</text><text x="96" y="244" fill="#cbd5e1">Build_Test · public metadata present</text>
+      <text x="24" y="294" fill="#67e8f9" font-size="20" font-weight="700">[SUMMARY] 32 run, 32 passed, 0 failed</text>
+      <text x="24" y="330" fill="#94a3b8">Three clean sessions: 32/32 each</text>
+    </g>
+    <rect x="24" y="352" width="696" height="2" fill="#1e293b"/>
+    <text x="24" y="380" fill="#64748b" font-family="Segoe UI, Arial" font-size="12">RENDERED FROM COMMITTED RAW OUTPUT · SOURCE: automated-test-run-2026-08-13.txt</text>
+  </g>
+</svg>

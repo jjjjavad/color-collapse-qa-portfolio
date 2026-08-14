@@ -103,7 +103,7 @@ Fix: round readiness now requires both `IsLoaded()` and `CanPersist()`, and shop
 - iPhone 17 Pro, Galaxy A06, and iPad Pro M5 simulator screenshots showed the lobby and shop without panel overflow or sub-44px buttons.
 - Xbox simulator accepted Button Y, opened the shop, and set controller selection to the first category.
 - One-player local round smoke reached live prompts/collapse without new console errors.
-- Scene health was measured on client and server; details are in `PERFORMANCE_TEST_PLAN.md`.
+- Scene health was measured on client and server; details are in the [performance test plan](../test-artifacts/performance-test-plan.md).
 
 ## Audit limitations
 
