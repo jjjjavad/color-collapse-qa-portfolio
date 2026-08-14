@@ -54,17 +54,22 @@ Profiles without a writable data session could still enter rounds and receive lo
 
 ## Evidence gallery
 
-| Arena and lobby | Five-category shop |
+| Arena and lobby | Desktop shop |
 |---|---|
-| ![Elevated lobby overlooking the Color Collapse arena](evidence/screenshots/arena-lobby-overlook.svg) | ![Five-category earned-Coin shop in Roblox Studio](evidence/screenshots/shop-five-categories.svg) |
-| Edit-time Studio capture documents the raised lobby, arena, and unchanged 64-tile layout. | Runtime observations document the earned-Coin shop with outfits and Robux Coin products disabled. |
+| ![Connected Roblox Studio capture of the elevated lobby and Color Collapse arena](evidence/screenshots/arena-lobby-overlook.jpg) | ![Sanitized desktop runtime capture of the five-category Color Collapse shop](evidence/screenshots/shop-desktop-runtime-sanitized.jpg) |
+| Connected Studio Edit capture documents the elevated overlook and 64-tile arena in build `CC-QA-2026.08.13-dev.1`. | Local Play capture verifies five visible launch categories, no Outfit or Buy Coins tab, and the responsive two-pane layout. |
 
-| Responsive layouts | Automated result |
+| iPhone 17 Pro simulator | Xbox One simulator |
 |---|---|
-| ![Responsive QA viewport evidence for phone, tablet, desktop, and console simulator](evidence/screenshots/device-matrix.svg) | ![Thirty-two automated checks passing](evidence/screenshots/automation-result.svg) |
-| Simulator evidence covers phone, tablet, desktop, and initial console navigation; physical hardware is not claimed. | The committed raw log remains the source of truth for the 32/32 result. |
+| ![Sanitized iPhone 17 Pro simulator capture of the five-category shop](evidence/screenshots/shop-iphone17-runtime-sanitized.jpg) | ![Sanitized Xbox One simulator capture after Button Y opened the shop](evidence/screenshots/shop-xbox-runtime-sanitized.jpg) |
+| The 874×402 landscape simulation keeps all five categories and the close control inside the viewport. Physical touch, notch hardware, and thermals are not claimed. | Button Y opened the shop and established initial category focus. Full controller purchasing and television overscan remain `NOT RUN`. |
 
-These evidence cards are faithful, data-backed portfolio renderings of the recorded Studio observations. They do not claim to be raw gameplay screenshots. Exact measurements and limitations are preserved in the [device evidence](evidence/device-observations.md) and [session report](evidence/playtest-session-report.md).
+| Device measurements | Automated result |
+|---|---|
+| ![Responsive QA viewport measurements for phone, tablet, desktop, and console simulator](evidence/screenshots/device-matrix.svg) | ![Thirty-two automated checks passing](evidence/screenshots/automation-result.svg) |
+| Recorded phone, tablet, desktop, and console-simulator measurements preserve the exact claim boundaries. | The committed raw log remains the source of truth for the 32/32 result across three clean sessions. |
+
+Private test balances and win values were replaced in the running client with the visible `PRIVATE TEST DATA REDACTED` label before capture; no persistent data was changed. Exact measurements and limitations are preserved in the [device evidence](evidence/device-observations.md) and [session report](evidence/playtest-session-report.md).
 
 ## Artifact map
 

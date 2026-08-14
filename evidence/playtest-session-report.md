@@ -33,3 +33,12 @@
 ## Session conclusion
 
 The executed scope produced no failing test case after the two documented P1 fixes. The result supports the deterministic implementation and presentation checks, while leaving the separate multiplayer, hardware, persistence, soak, and commerce gates open.
+
+## Durable visual captures
+
+- `screenshots/arena-lobby-overlook.jpg` — connected Edit capture of the arena and elevated lobby.
+- `screenshots/shop-desktop-runtime-sanitized.jpg` — default Studio desktop shop.
+- `screenshots/shop-iphone17-runtime-sanitized.jpg` — iPhone 17 Pro landscape simulator shop.
+- `screenshots/shop-xbox-runtime-sanitized.jpg` — Xbox One simulator shop after Button Y entry.
+
+Runtime balance and win labels were changed locally to `PRIVATE TEST DATA REDACTED` immediately before capture. The Play session was then stopped, and Device Simulator was reset to the default viewport.
