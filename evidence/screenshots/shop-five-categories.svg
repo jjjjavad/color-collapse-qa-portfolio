@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-labelledby="title desc">
+  <title id="title">Five-category shop evidence card</title>
+  <desc id="desc">Data-backed rendering of the verified earned-Coin launch shop.</desc>
+  <rect width="800" height="450" rx="22" fill="#0b1220"/>
+  <text x="36" y="48" fill="#fff" font-family="Segoe UI, Arial" font-size="26" font-weight="700">Five-category earned-Coin shop</text>
+  <text x="36" y="77" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="15">RUNTIME OBSERVATIONS · OUTFITS HIDDEN · ROBUX COIN PRODUCTS DISABLED</text>
+  <g transform="translate(36 110)">
+    <rect width="728" height="282" rx="18" fill="#111c31" stroke="#334155" stroke-width="2"/>
+    <g font-family="Segoe UI, Arial" font-size="14" font-weight="700" text-anchor="middle">
+      <rect x="18" y="18" width="124" height="42" rx="11" fill="#0e7490"/><text x="80" y="45" fill="#fff">DASH TRAILS</text>
+      <rect x="150" y="18" width="124" height="42" rx="11" fill="#24324d"/><text x="212" y="45" fill="#cbd5e1">PUSH FX</text>
+      <rect x="282" y="18" width="124" height="42" rx="11" fill="#24324d"/><text x="344" y="45" fill="#cbd5e1">VICTORY FX</text>
+      <rect x="414" y="18" width="124" height="42" rx="11" fill="#24324d"/><text x="476" y="45" fill="#cbd5e1">TITLES</text>
+      <rect x="546" y="18" width="164" height="42" rx="11" fill="#24324d"/><text x="628" y="45" fill="#cbd5e1">POWER UPS</text>
+    </g>
+    <g transform="translate(18 82)" font-family="Segoe UI, Arial">
+      <g><rect width="210" height="168" rx="14" fill="#17243d"/><circle cx="40" cy="44" r="21" fill="#22d3ee"/><text x="72" y="40" fill="#fff" font-size="18" font-weight="700">Cyan Trail</text><text x="72" y="63" fill="#94a3b8" font-size="13">COSMETIC</text><rect x="18" y="116" width="174" height="36" rx="9" fill="#0e7490"/><text x="105" y="139" fill="#fff" font-size="14" text-anchor="middle">BUY WITH COINS</text></g>
+      <g transform="translate(228 0)"><rect width="210" height="168" rx="14" fill="#17243d"/><circle cx="40" cy="44" r="21" fill="#a855f7"/><text x="72" y="40" fill="#fff" font-size="18" font-weight="700">Neon Burst</text><text x="72" y="63" fill="#94a3b8" font-size="13">TRY ON AVAILABLE</text><rect x="18" y="116" width="174" height="36" rx="9" fill="#6d28d9"/><text x="105" y="139" fill="#fff" font-size="14" text-anchor="middle">PREVIEW</text></g>
+      <g transform="translate(456 0)"><rect width="254" height="168" rx="14" fill="#17243d"/><path d="M42 18 L60 46 L42 74 L24 46 Z" fill="#facc15"/><text x="82" y="40" fill="#fff" font-size="18" font-weight="700">Second Chance</text><text x="82" y="63" fill="#94a3b8" font-size="13">750 COINS · MAX 3</text><rect x="18" y="116" width="218" height="36" rx="9" fill="#b45309"/><text x="127" y="139" fill="#fff" font-size="14" text-anchor="middle">AUTOMATIC · ONCE/ROUND</text></g>
+    </g>
+  </g>
+  <text x="622" y="428" fill="#64748b" font-family="Segoe UI, Arial" font-size="12">DATA-BACKED RENDERING</text>
+</svg>

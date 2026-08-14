@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-labelledby="title desc">
+  <title id="title">Responsive device evidence card</title>
+  <desc id="desc">Recorded Studio simulator measurements for iPhone, Android, iPad, and Xbox.</desc>
+  <rect width="800" height="450" rx="22" fill="#0b1220"/>
+  <text x="36" y="48" fill="#fff" font-family="Segoe UI, Arial" font-size="26" font-weight="700">Responsive device matrix</text>
+  <text x="36" y="77" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="15">ROBLOX STUDIO DEVICE SIMULATOR · PHYSICAL HARDWARE NOT CLAIMED</text>
+  <g transform="translate(38 112)" font-family="Segoe UI, Arial" text-anchor="middle">
+    <g><rect width="160" height="210" rx="18" fill="#111c31" stroke="#475569" stroke-width="3"/><rect x="12" y="22" width="136" height="112" rx="7" fill="#172554"/><rect x="58" y="7" width="44" height="7" rx="4" fill="#334155"/><text x="80" y="159" fill="#fff" font-size="16" font-weight="700">iPhone 17 Pro</text><text x="80" y="184" fill="#67e8f9" font-size="14">749×361 runtime</text><text x="80" y="203" fill="#22c55e" font-size="12">LAYOUT PASS</text></g>
+    <g transform="translate(184 0)"><rect width="160" height="210" rx="18" fill="#111c31" stroke="#475569" stroke-width="3"/><rect x="12" y="22" width="136" height="112" rx="7" fill="#172554"/><circle cx="80" cy="12" r="4" fill="#334155"/><text x="80" y="159" fill="#fff" font-size="16" font-weight="700">Galaxy A06</text><text x="80" y="184" fill="#67e8f9" font-size="14">705×338 runtime</text><text x="80" y="203" fill="#22c55e" font-size="12">LAYOUT PASS</text></g>
+    <g transform="translate(368 0)"><rect width="160" height="210" rx="13" fill="#111c31" stroke="#475569" stroke-width="3"/><rect x="10" y="12" width="140" height="122" rx="5" fill="#172554"/><text x="80" y="159" fill="#fff" font-size="16" font-weight="700">iPad Pro M5</text><text x="80" y="184" fill="#67e8f9" font-size="14">1375×1031</text><text x="80" y="203" fill="#22c55e" font-size="12">LAYOUT PASS</text></g>
+    <g transform="translate(552 0)"><rect width="160" height="210" rx="12" fill="#111c31" stroke="#475569" stroke-width="3"/><rect x="11" y="12" width="138" height="92" rx="4" fill="#172554"/><path d="M52 123 C31 132 25 170 39 178 C50 184 58 163 66 159 L94 159 C102 163 110 184 121 178 C135 170 129 132 108 123 Z" fill="#334155"/><text x="80" y="159" fill="#fff" font-size="16" font-weight="700">Xbox One</text><text x="80" y="184" fill="#67e8f9" font-size="14">Y opens shop</text><text x="80" y="203" fill="#facc15" font-size="12">PARTIAL PASS</text></g>
+  </g>
+  <g transform="translate(38 350)" font-family="Segoe UI, Arial">
+    <rect width="724" height="56" rx="14" fill="#111c31"/>
+    <text x="20" y="24" fill="#cbd5e1" font-size="15">Verified: panels remained inside runtime viewports; no visible shop control below 44×44 px.</text>
+    <text x="20" y="45" fill="#94a3b8" font-size="13">Not proven: physical touch, notch hardware, thermals, TV overscan, full controller purchase flow.</text>
+  </g>
+  <text x="622" y="428" fill="#64748b" font-family="Segoe UI, Arial" font-size="12">DATA-BACKED RENDERING</text>
+</svg>

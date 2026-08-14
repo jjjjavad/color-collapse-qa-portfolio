@@ -1,53 +1,92 @@
-# Color Collapse QA Portfolio
+# Color Collapse — Launch QA Case Study
 
-This package documents a launch-focused audit of the existing Roblox experience **Color Collapse**. The live Roblox Studio DataModel was the gameplay source of truth because this repository contained art assets and an asset-generation tool, but no Rojo project or exported Luau source tree.
+![Color Collapse QA portfolio banner](assets/qa-portfolio-banner.svg)
 
-## Build under test
+[![Portfolio validation](https://github.com/jjjjavad/color-collapse-qa-portfolio/actions/workflows/portfolio-validation.yml/badge.svg)](https://github.com/jjjjavad/color-collapse-qa-portfolio/actions/workflows/portfolio-validation.yml)
 
-- Baseline published place version: `145`
-- Development build: `CC-QA-2026.08.13-dev.1`
-- Profile schema: `3`
-- Audit date: 2026-08-13
-- Studio mode used: Edit and local Play
-- Automated result: **32 passed, 0 failed** on two runs
-- Current release verdict: **NO-GO for publishing this development update** until the P1 human and multiplayer gates in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) are completed.
+An end-to-end QA audit of a live Roblox multiplayer experience, covering requirements reconstruction, risk-based testing, server-authoritative security review, deterministic automation, responsive-device checks, defect reporting, and release gating.
 
-The verdict is not caused by a known P0 in the tested code. It reflects missing evidence for 24-player behavior, full Second Chance failure paths, shutdown/reconnect persistence, real Xbox navigation, and receipt exactly-once behavior. Robux Coin products remain disabled, which contains the receipt risk.
+## 60-second summary
 
-## What changed
+| | |
+|---|---|
+| **Role** | Independent QA engineer and test automation contributor |
+| **Build under test** | Published place version `145` → development build `CC-QA-2026.08.13-dev.1` |
+| **Verified output** | 32 automated checks passed in three clean sessions; 30 documented test cases; 25 traced requirements |
+| **Defects** | Two P1 defects identified, documented, fixed, and retested |
+| **Release decision** | Hold the development update until high-risk multiplayer, persistence, hardware, and commerce gates are executed |
 
-- Fixed social-rule color counting so its downward ray can only hit `Workspace.ColorCollapse.ArenaTiles`.
-- Prevented `Offline` or session-`Locked` profiles from entering rounds or seeing the shop as available. This prevents rewards that cannot persist.
-- Extracted deterministic kill-line and round-eligibility decisions into `ServerScriptService.RoundRules`.
-- Added public, non-secret build metadata in `ReplicatedStorage.BuildInfo`.
-- Added an isolated test harness under `ServerStorage.UnitTest` and a disabled manual runner at `ServerScriptService.UnitTestRunner`.
-- Preserved the selected Y-only elimination policy, five-category earned-Coin shop, disabled outfits, disabled Robux Coin products, removed tile symbols, reduced audio, and 24-player cap.
+The release hold is a risk decision, not a failed automation result. Tested deterministic paths are green; scenarios requiring 24 clients, physical devices, fault injection, or sandbox commerce remain explicitly `NOT RUN`.
 
-No experience was published, no live product was purchased, no Creator Dashboard setting was changed, and no currency or inventory was intentionally modified during this audit.
+## What I tested
 
-## Package map
+- Round lifecycle, participant eligibility, Y-axis elimination boundaries, and revival rules.
+- Earned-Coin shop catalog, disabled monetization paths, consumable caps, and hostile remote requests.
+- Profile session states, reward persistence risks, and server-authoritative validation.
+- Desktop, phone, tablet, and console-simulator layouts and controller entry behavior.
+- Arena configuration, audio ceilings, tile restoration, and scene-health baselines.
 
-- [GAME_SPEC.md](GAME_SPEC.md) — reconstructed gameplay and architecture specification.
-- [PROJECT_AUDIT.md](PROJECT_AUDIT.md) — source-of-truth inventory and findings.
-- [TEST_PLAN.md](TEST_PLAN.md) and [TEST_CASES.csv](TEST_CASES.csv) — strategy and executable cases.
-- [TRACEABILITY_MATRIX.csv](TRACEABILITY_MATRIX.csv) — requirement-to-test mapping.
-- [AUTOMATION_REPORT.md](AUTOMATION_REPORT.md) — test implementation, commands, and actual output.
-- [SECURITY_REVIEW.md](SECURITY_REVIEW.md) — remote, persistence, and abuse review.
-- [PERFORMANCE_TEST_PLAN.md](PERFORMANCE_TEST_PLAN.md) — measured scene health and remaining load tests.
-- [DEVICE_MATRIX.md](DEVICE_MATRIX.md) — simulator evidence and physical-device gaps.
-- [EXPLORATORY_CHARTERS.md](EXPLORATORY_CHARTERS.md) — focused human exploration missions.
-- [PLAYTEST_GUIDE.md](PLAYTEST_GUIDE.md) and [PLAYTEST_RESULTS_TEMPLATE.md](PLAYTEST_RESULTS_TEMPLATE.md) — manual execution kit.
-- [REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md), [HUMAN_EXECUTION_CHECKLIST.md](HUMAN_EXECUTION_CHECKLIST.md), and [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) — release gates.
-- [RISK_REGISTER.md](RISK_REGISTER.md) — open and contained risk.
-- [bugs/README.md](bugs/README.md) — verified defects only.
-- [evidence/README.md](evidence/README.md) — evidence index and limitations.
-- [PORTFOLIO_CASE_STUDY.md](PORTFOLIO_CASE_STUDY.md) — honest case-study narrative.
+Techniques used: specification reconstruction, equivalence and boundary testing, risk analysis, traceability, exploratory charters, abuse-case testing, device simulation, regression design, and Luau unit/integration automation.
 
-## Fast verification
+## Measurable results
+
+| Metric | Result | Evidence |
+|---|---:|---|
+| Automated checks | **32/32 passed** on three clean runs | [Automation report](test-artifacts/automation-report.md) · [raw output](evidence/automated-test-run-2026-08-13.txt) |
+| Documented test cases | **30** | [Test cases](test-artifacts/test-cases.csv) |
+| Requirements traced | **25** | [Traceability matrix](test-artifacts/traceability-matrix.csv) |
+| P1 defects | **2 fixed** | [Defect index](defects/README.md) |
+| Executed portfolio cases | **16 PASS, 0 FAIL** | [Final release summary](case-study/final-release-summary.md) |
+
+## Featured defects
+
+### P1 — Social color counts could be masked by non-tile surfaces
+
+An unfiltered downward ray could hit a character, effect, or scenery before reaching the ArenaTile, corrupting social-rule color counts. The fix constrains the query to `Workspace.ColorCollapse.ArenaTiles`; the obstruction reproduction and retest passed.
+
+[Read BUG-001](defects/BUG-001-social-count-ray-filter.md) · [Reproduction evidence](evidence/ray-filter-reproduction.json)
+
+### P1 — Offline or locked profiles could receive rewards that could not persist
+
+Profiles without a writable data session could still enter rounds and receive local rewards. The fix excludes those sessions from rounds and the shop. Unit retest passed; runtime outage and lock fault injection remain a release gate.
+
+[Read BUG-002](defects/BUG-002-nonpersistent-round-rewards.md) · [Security review](test-artifacts/security-review.md)
+
+## Evidence gallery
+
+| Arena and lobby | Five-category shop |
+|---|---|
+| ![Elevated lobby overlooking the Color Collapse arena](evidence/screenshots/arena-lobby-overlook.svg) | ![Five-category earned-Coin shop in Roblox Studio](evidence/screenshots/shop-five-categories.svg) |
+| Edit-time Studio capture documents the raised lobby, arena, and unchanged 64-tile layout. | Runtime observations document the earned-Coin shop with outfits and Robux Coin products disabled. |
+
+| Responsive layouts | Automated result |
+|---|---|
+| ![Responsive QA viewport evidence for phone, tablet, desktop, and console simulator](evidence/screenshots/device-matrix.svg) | ![Thirty-two automated checks passing](evidence/screenshots/automation-result.svg) |
+| Simulator evidence covers phone, tablet, desktop, and initial console navigation; physical hardware is not claimed. | The committed raw log remains the source of truth for the 32/32 result. |
+
+These evidence cards are faithful, data-backed portfolio renderings of the recorded Studio observations. They do not claim to be raw gameplay screenshots. Exact measurements and limitations are preserved in the [device evidence](evidence/device-observations.md) and [session report](evidence/playtest-session-report.md).
+
+## Artifact map
+
+| Area | Start here | Includes |
+|---|---|---|
+| Case study | [Project narrative](case-study/overview.md) | Game specification, project audit, and release summary |
+| Test design | [Test plan](test-artifacts/test-plan.md) | Cases, traceability, risk, exploratory, regression, device, performance, and security artifacts |
+| Defects | [Defect index](defects/README.md) | Two completed P1 reports and one reusable report template |
+| Evidence | [Evidence index](evidence/README.md) | Raw test output, sanitized JSON, device observations, session report, and visual evidence |
+| Automation | [Validator](tools/validate_portfolio.py) | Link, CSV, JSON, traceability, evidence, defect, and metric checks |
+
+## Release decision and limitations
+
+Recommendation for the audited development update: **HOLD / NO-GO pending P1 release gates**.
+
+The remaining risk is concentrated in 24-player timing, Second Chance failure paths, DataStore shutdown/reconnect behavior, physical Xbox and mobile hardware, long-session soak behavior, and exactly-once sandbox receipts. Robux Coin products remain disabled, containing the highest-commerce risk. See the [final release summary](case-study/final-release-summary.md) for the complete decision.
+
+## Reproduce the automated suite
 
 1. Open the intended place in Roblox Studio.
 2. Confirm `ServerScriptService.UnitTestRunner.Disabled` is `true`.
-3. Press **Play**.
+3. Start a local Play session.
 4. In the **Server** Command Bar run:
 
 ```lua
@@ -55,8 +94,8 @@ require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)
 ```
 
 5. Require `[SUMMARY] 32 run, 32 passed, 0 failed` in Output.
-6. Stop Play. Continue with [HUMAN_EXECUTION_CHECKLIST.md](HUMAN_EXECUTION_CHECKLIST.md).
+6. Stop Play and continue with the [human execution checklist](test-artifacts/human-execution-checklist.md).
 
 ## Evidence policy
 
-`PASS` means the behavior was actually executed or inspected against a deterministic invariant. `NOT RUN` means it needs a human, multiple clients, hardware, DataStore fault injection, or a sandbox purchase. No `NOT RUN` item should be interpreted as passed.
+`PASS` means the behavior was executed or a deterministic invariant was inspected. `NOT RUN` means the environment required additional clients, hardware, fault injection, or sandbox commerce. No unexecuted result is presented as a pass, and evidence is sanitized to exclude private creator, product, receipt, account, and balance data.

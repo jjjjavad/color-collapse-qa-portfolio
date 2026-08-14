@@ -1,4 +1,8 @@
-# BUG-XXX — Short, specific title
+# Reusable Defect Report Template
+
+Copy this file when documenting a newly reproduced defect. Placeholder fields below are intentional and are not counted as test evidence.
+
+## BUG-XXX — Short, specific title
 
 ## Classification
 

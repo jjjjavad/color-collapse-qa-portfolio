@@ -69,7 +69,7 @@ Do not use a creator’s valuable production profile for destructive or purchase
 
 - Zero open P0 or P1 defects.
 - Automated suite passes twice from clean Play sessions.
-- All P1 rows in `TEST_CASES.csv` are PASS.
+- All P1 rows in [test-cases.csv](test-cases.csv) are PASS.
 - 0/1/2/8/24-player lifecycle results are recorded.
 - Second Chance first/second death, failed respawn, disconnect, and shutdown cases pass.
 - DataStore lock/outage and reconnect cases pass without misleading balances.

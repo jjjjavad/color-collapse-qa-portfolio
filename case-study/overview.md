@@ -24,7 +24,7 @@ The existing local assets were checkpointed in Git before gameplay work. Studio 
 
 ### 2. Reconstruct the game
 
-The audit read the complete server economy/persistence flow, GameController round/revival/reward flow, all 100 chaos rules, dash/push validation, shop authority, cosmetic behavior, HUD, shop UI, device layout, prompt RichText, and audio controller. That produced `GAME_SPEC.md` instead of relying on an aspirational design document.
+The audit read the complete server economy/persistence flow, GameController round/revival/reward flow, all 100 chaos rules, dash/push validation, shop authority, cosmetic behavior, HUD, shop UI, device layout, prompt RichText, and audio controller. That produced the [reconstructed game specification](game-spec.md) instead of relying on an aspirational design document.
 
 ### 3. Find failure paths, not style issues
 
@@ -39,7 +39,7 @@ Both were fixed at the smallest safe boundary. A dedicated ArenaTiles ray filter
 
 The existing project had no test framework. A nonreplicated Studio harness was added under ServerStorage. Pure kill-line and eligibility logic was extracted into `RoundRules`, allowing contract tests for exact boundaries and unsafe configuration. Catalog, chaos-rule, world, collision, remote-inventory, build, and audio invariants were also covered.
 
-The suite ran twice from clean sessions: **32 passed, 0 failed** both times.
+The suite ran twice from clean audit sessions: **32 passed, 0 failed** both times. A third clean portfolio-verification run on 2026-08-14 returned the same 32/32 result.
 
 ### 5. Add integration and device evidence
 

@@ -1,15 +1,29 @@
 # Evidence Index
 
-Evidence in this folder is sanitized: no creator ID, product ID, receipt ID, private asset ID, username, or persistent balance is recorded.
+Evidence is sanitized: no creator ID, product ID, receipt ID, private asset ID, username, persistent balance, or secret is recorded.
+
+## Executed evidence
 
 | File | What it proves |
 |---|---|
-| [automated-test-run-2026-08-13.txt](automated-test-run-2026-08-13.txt) | Exact 32-test pass output from the first run and note of the second clean run. |
-| [ray-filter-reproduction.json](ray-filter-reproduction.json) | Temporary obstruction reproduced unfiltered social-ray failure and filtered success. |
-| [remote-validation.json](remote-validation.json) | Hostile shop and lobby-dash requests were rejected without state mutation/movement. |
-| [scene-analysis-summary.json](scene-analysis-summary.json) | Sanitized client/server SceneAnalysisService baseline and unavailable ScriptMemory flag. |
-| [device-observations.md](device-observations.md) | Simulator viewports, measured shop bounds, button-size scans, and Xbox limitation. |
+| [Executed session report](playtest-session-report.md) | Consolidated environment, scope, results, and limitations for the recorded Studio QA session. |
+| [Automation output](automated-test-run-2026-08-13.txt) | Exact 32-test pass output from the first run plus confirmation of two further clean runs. |
+| [Ray-filter reproduction](ray-filter-reproduction.json) | A temporary obstruction reproduced the unfiltered social-ray failure and verified filtered success. |
+| [Remote validation](remote-validation.json) | Hostile shop and lobby movement requests were rejected without state mutation or movement. |
+| [Scene baseline](scene-analysis-summary.json) | Sanitized client/server scene-health baseline and the unavailable ScriptMemory flag. |
+| [Device observations](device-observations.md) | Simulator viewports, measured shop bounds, touch-target scans, and the Xbox limitation. |
 
-Studio screen captures were visually inspected in-session with capture labels `iphone17_lobby`, `iphone17_shop_runtime`, `galaxy_a06_lobby`, `galaxy_a06_shop`, `ipad_m5_lobby`, `ipad_m5_shop`, and `xbox_shop_open`. The capture tool did not persist image files into this repository, so they are not represented as durable screenshot evidence. Re-capture on the final saved place version before sign-off.
+## Visual evidence
 
-Evidence describes only actions actually executed. Human/multiplayer/commerce items remain NOT RUN.
+| File | Source and claim boundary |
+|---|---|
+| [Arena and lobby](screenshots/arena-lobby-overlook.svg) | Data-backed rendering of the connected Studio arena/lobby configuration; not presented as a raw gameplay screenshot. |
+| [Five-category shop](screenshots/shop-five-categories.svg) | Rendering of the verified launch catalog and disabled outfit/Robux paths. |
+| [Device matrix](screenshots/device-matrix.svg) | Rendering of recorded Studio simulator measurements; physical-device coverage is not claimed. |
+| [Automation result](screenshots/automation-result.svg) | Rendering of the committed 32/32 raw output. |
+
+The earlier in-session capture tool did not persist raw image files. The visual cards in this repository therefore use verified measurements and recorded observations, clearly labeled as data-backed renderings. They are durable supporting visuals, while the raw log, JSON, and device notes remain the source of truth.
+
+## Evidence policy
+
+`PASS` describes only executed behavior or a deterministic inspected invariant. Multiplayer, physical-hardware, persistence-fault, soak, and commerce items remain `NOT RUN`; none is implied to have passed.
