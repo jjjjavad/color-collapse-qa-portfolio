@@ -47,10 +47,14 @@ REQUIRED_EVIDENCE = (
     "evidence/ray-filter-reproduction.json",
     "evidence/remote-validation.json",
     "evidence/scene-analysis-summary.json",
+    "evidence/screenshots/arena-lobby-overlook.jpg",
     "evidence/screenshots/arena-lobby-overlook.svg",
     "evidence/screenshots/automation-result.svg",
     "evidence/screenshots/device-matrix.svg",
+    "evidence/screenshots/shop-desktop-runtime-sanitized.jpg",
     "evidence/screenshots/shop-five-categories.svg",
+    "evidence/screenshots/shop-iphone17-runtime-sanitized.jpg",
+    "evidence/screenshots/shop-xbox-runtime-sanitized.jpg",
 )
 
 
