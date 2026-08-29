@@ -1,0 +1,1148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+<External>null</External>
+<External>nil</External>
+<Item class="Model" referent="RBX0">
+<Properties>
+<string name="Name">LaunchGateQA</string>
+</Properties>
+<Item class="Script" referent="RBX1">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+assert(plugin ~= nil, "LaunchGate QA must run as a Roblox Studio plugin")
+
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Modules = script.Parent.Modules
+local Config = require(Modules.Config)
+local Persistence = require(Modules.Persistence)
+local Report = require(Modules.Report)
+local Scanner = require(Modules.Scanner)
+local Status = require(Modules.Status)
+local UI = require(Modules.UI)
+
+local PLUGIN_VERSION = "1.0.0"
+local pluginRef: Plugin = plugin
+
+print(("[LaunchGate QA] Loaded v%s"):format(PLUGIN_VERSION))
+
+local toolbar = pluginRef:CreateToolbar("LaunchGate QA")
+local toolbarButton = toolbar:CreateButton(
+	"LaunchGateOpen",
+	"Open LaunchGate QA release readiness",
+	"",
+	"LaunchGate"
+)
+toolbarButton.ClickableWhenViewportHidden = true
+
+local widgetInfo = DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Right,
+	false,
+	false,
+	430,
+	620,
+	340,
+	420
+)
+
+local widget = pluginRef:CreateDockWidgetPluginGuiAsync("LaunchGateQAWidget_v1", widgetInfo)
+widget.Title = "LaunchGate QA"
+widget.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local currentConfig: any
+local currentConfigWarnings: { string } = {}
+local currentState: any
+local currentScan: any = nil
+local currentEvaluation: any = nil
+local currentReport = ""
+local controller: any
+
+local function loadContext()
+	currentConfig, currentConfigWarnings = Config.load(ReplicatedStorage)
+	currentState = Persistence.load(pluginRef, game, currentConfig)
+end
+
+local function refreshDerived()
+	if currentScan == nil then
+		return
+	end
+	currentEvaluation = Status.evaluate(currentScan, currentConfig, currentState)
+	currentReport = Report.build(currentScan, currentConfig, currentState, currentEvaluation, currentConfigWarnings)
+	controller:setData(currentConfig, currentState, currentScan, currentEvaluation, currentReport, currentConfigWarnings)
+end
+
+local function runScan()
+	controller:setBusy(true, "Scanning the current place…")
+	task.defer(function()
+		loadContext()
+		local ok, result = pcall(function()
+			return Scanner.scan(game, currentConfig, function(done: number, total: number)
+				controller:setBusy(true, ("Scanning instances… %d / %d"):format(done, total))
+				task.wait()
+			end)
+		end)
+		if not ok then
+			controller:setBusy(false, "Scan failed safely: " .. tostring(result))
+			warn("[LaunchGate QA] Scan failed", result)
+			return
+		end
+		currentScan = result
+		refreshDerived()
+		controller:setBusy(false)
+	end)
+end
+
+local function updateGate(gateId: string, gateStatus: string, note: string)
+	currentState = Persistence.updateGate(currentState, gateId, gateStatus, note)
+	local saved, saveError = Persistence.save(pluginRef, game, currentState)
+	if not saved then
+		warn("[LaunchGate QA] State was not persisted", saveError)
+	end
+	refreshDerived()
+end
+
+local function exportReport()
+	if currentReport == "" then
+		controller:setBusy(false, "Run a scan before exporting a report.")
+		return
+	end
+
+	ChangeHistoryService:SetWaypoint("Before LaunchGate report export")
+	local reportsFolder = ServerStorage:FindFirstChild("LaunchGateReports")
+	if reportsFolder == nil then
+		reportsFolder = Instance.new("Folder")
+		reportsFolder.Name = "LaunchGateReports"
+		reportsFolder.Parent = ServerStorage
+	end
+
+	local reportValue = Instance.new("StringValue")
+	reportValue.Name = "Report_" .. os.date("!%Y%m%d_%H%M%S")
+	reportValue.Value = currentReport
+	reportValue:SetAttribute("LaunchGateVersion", PLUGIN_VERSION)
+	reportValue:SetAttribute("ReleaseStatus", currentEvaluation.status)
+	reportValue.Parent = reportsFolder
+	ChangeHistoryService:SetWaypoint("Export LaunchGate report")
+	controller:setBusy(false, "Report exported to ServerStorage.LaunchGateReports.")
+end
+
+loadContext()
+controller = UI.new(widget, {
+	onScan = runScan,
+	onGateChange = updateGate,
+	onExport = exportReport,
+})
+controller:renderGates(currentConfig, currentState)
+
+toolbarButton.Click:Connect(function()
+	widget.Enabled = not widget.Enabled
+end)
+
+widget:GetPropertyChangedSignal("Enabled"):Connect(function()
+	toolbarButton:SetActive(widget.Enabled)
+end)
+
+widget:BindToClose(function()
+	widget.Enabled = false
+end)
+
+pluginRef.Unloading:Connect(function()
+	if currentState ~= nil then
+		Persistence.save(pluginRef, game, currentState)
+	end
+end)
+]]></ProtectedString>
+<string name="Name">Main</string>
+</Properties>
+
+</Item>
+<Item class="Folder" referent="RBX2">
+<Properties>
+<string name="Name">Modules</string>
+</Properties>
+<Item class="ModuleScript" referent="RBX10">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local Defaults = require(script.Parent.Defaults)
+
+local Config = {}
+
+local THRESHOLD_LIMIT = 1000000
+local VALID_SEVERITIES = {
+	blocker = true,
+	major = true,
+	minor = true,
+	advisory = true,
+}
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+
+	local copy = {}
+	for key, child in pairs(value) do
+		copy[deepCopy(key)] = deepCopy(child)
+	end
+	return copy
+end
+
+local function addWarning(warnings: { string }, message: string)
+	table.insert(warnings, message)
+end
+
+local function normalizeThresholds(raw: any, target: { [string]: number }, warnings: { string })
+	if raw == nil then
+		return
+	end
+	if type(raw) ~= "table" then
+		addWarning(warnings, "thresholds must be a table; defaults were used")
+		return
+	end
+
+	for key, defaultValue in pairs(target) do
+		local candidate = raw[key]
+		if candidate ~= nil then
+			if type(candidate) == "number" and candidate >= 0 and candidate <= THRESHOLD_LIMIT then
+				target[key] = math.floor(candidate)
+			else
+				addWarning(warnings, ("thresholds.%s must be a number from 0 to %d; default %d was used"):format(key, THRESHOLD_LIMIT, defaultValue))
+			end
+		end
+	end
+end
+
+local function normalizeRequiredInstances(raw: any, warnings: { string }): { any }
+	if raw == nil then
+		return {}
+	end
+	if type(raw) ~= "table" then
+		addWarning(warnings, "requiredInstances must be an array; it was ignored")
+		return {}
+	end
+
+	local result = {}
+	for index, item in ipairs(raw) do
+		if type(item) == "table" and type(item.path) == "string" and item.path ~= "" then
+			table.insert(result, {
+				id = type(item.id) == "string" and item.id or ("required_instance_%d"):format(index),
+				label = type(item.label) == "string" and item.label or ("Required: %s"):format(item.path),
+				path = item.path,
+				className = type(item.className) == "string" and item.className or nil,
+				required = item.required ~= false,
+			})
+		else
+			addWarning(warnings, ("requiredInstances[%d] needs a non-empty path; it was ignored"):format(index))
+		end
+	end
+	return result
+end
+
+local function normalizePropertyChecks(raw: any, warnings: { string }): { any }
+	if raw == nil then
+		return {}
+	end
+	if type(raw) ~= "table" then
+		addWarning(warnings, "propertyChecks must be an array; it was ignored")
+		return {}
+	end
+
+	local result = {}
+	for index, item in ipairs(raw) do
+		local validExpectedType = type(item) == "table"
+			and (type(item.expected) == "string" or type(item.expected) == "number" or type(item.expected) == "boolean")
+		if type(item) == "table" and type(item.path) == "string" and item.path ~= ""
+			and type(item.property) == "string" and item.property ~= "" and validExpectedType then
+			table.insert(result, {
+				id = type(item.id) == "string" and item.id or ("property_check_%d"):format(index),
+				label = type(item.label) == "string" and item.label or ("%s.%s"):format(item.path, item.property),
+				path = item.path,
+				property = item.property,
+				expected = item.expected,
+				required = item.required ~= false,
+			})
+		else
+			addWarning(warnings, ("propertyChecks[%d] is invalid; it was ignored"):format(index))
+		end
+	end
+	return result
+end
+
+local function normalizeManualGates(raw: any, defaults: { any }, warnings: { string }): { any }
+	if raw == nil then
+		return deepCopy(defaults)
+	end
+	if type(raw) ~= "table" then
+		addWarning(warnings, "manualGates must be an array; defaults were used")
+		return deepCopy(defaults)
+	end
+
+	local result = {}
+	local seen = {}
+	for index, item in ipairs(raw) do
+		if type(item) == "table" and type(item.id) == "string" and item.id:match("^[%w_%-]+$") and not seen[item.id] then
+			local severity = type(item.severity) == "string" and string.lower(item.severity) or "major"
+			if not VALID_SEVERITIES[severity] then
+				severity = "major"
+				addWarning(warnings, ("manualGates[%d] had an unknown severity; major was used"):format(index))
+			end
+			seen[item.id] = true
+			table.insert(result, {
+				id = item.id,
+				label = type(item.label) == "string" and item.label or item.id,
+				severity = severity,
+				required = item.required ~= false,
+			})
+		else
+			addWarning(warnings, ("manualGates[%d] needs a unique alphanumeric id; it was ignored"):format(index))
+		end
+	end
+
+	if #result == 0 then
+		addWarning(warnings, "manualGates contained no valid gates; defaults were used")
+		return deepCopy(defaults)
+	end
+	return result
+end
+
+function Config.normalize(raw: any): (any, { string })
+	local warnings = {}
+	local config = deepCopy(Defaults)
+
+	if raw ~= nil and type(raw) ~= "table" then
+		addWarning(warnings, "LaunchGateConfig must return a table; defaults were used")
+		return config, warnings
+	end
+
+	if raw == nil then
+		return config, warnings
+	end
+
+	if raw.schemaVersion ~= nil and raw.schemaVersion ~= Defaults.schemaVersion then
+		addWarning(warnings, ("Unsupported schemaVersion %s; compatible fields were loaded as version %d"):format(tostring(raw.schemaVersion), Defaults.schemaVersion))
+	end
+
+	normalizeThresholds(raw.thresholds, config.thresholds, warnings)
+	config.requiredInstances = normalizeRequiredInstances(raw.requiredInstances, warnings)
+	config.propertyChecks = normalizePropertyChecks(raw.propertyChecks, warnings)
+	config.manualGates = normalizeManualGates(raw.manualGates, Defaults.manualGates, warnings)
+	return config, warnings
+end
+
+function Config.load(replicatedStorage: Instance): (any, { string })
+	local configModule = replicatedStorage:FindFirstChild("LaunchGateConfig")
+	if configModule == nil then
+		return Config.normalize(nil)
+	end
+	if not configModule:IsA("ModuleScript") then
+		local config, warnings = Config.normalize(nil)
+		table.insert(warnings, "ReplicatedStorage.LaunchGateConfig exists but is not a ModuleScript; defaults were used")
+		return config, warnings
+	end
+
+	local ok, raw = pcall(require, configModule)
+	if not ok then
+		local config, warnings = Config.normalize(nil)
+		table.insert(warnings, "LaunchGateConfig failed to load: " .. tostring(raw))
+		return config, warnings
+	end
+	return Config.normalize(raw)
+end
+
+return Config
+]]></ProtectedString>
+<string name="Name">Config</string>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX11">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local Defaults = {
+	schemaVersion = 1,
+	thresholds = {
+		maxInstances = 50000,
+		maxUnanchoredParts = 500,
+		maxParticleEmitters = 500,
+		maxActiveSounds = 100,
+	},
+	requiredInstances = {},
+	propertyChecks = {},
+	manualGates = {
+		{ id = "multiplayer", label = "Multiplayer and concurrency", severity = "blocker", required = true },
+		{ id = "persistence", label = "Persistence and reconnects", severity = "blocker", required = true },
+		{ id = "commerce", label = "Commerce and receipts", severity = "blocker", required = true },
+		{ id = "mobile", label = "Physical mobile device", severity = "major", required = true },
+		{ id = "console", label = "Controller and console", severity = "major", required = true },
+		{ id = "performance", label = "Performance and long session", severity = "major", required = true },
+		{ id = "security", label = "Remote and server-authority review", severity = "blocker", required = true },
+	},
+}
+
+return Defaults
+]]></ProtectedString>
+<string name="Name">Defaults</string>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX12">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local Persistence = {}
+
+local VALID_STATUSES = {
+	NOT_RUN = true,
+	PASS = true,
+	FAIL = true,
+}
+
+local function sanitizeNote(value: any): string
+	local note = type(value) == "string" and value or ""
+	note = note:gsub("\\", "/"):gsub("[\r\n]", " "):gsub('"', "'")
+	if #note > 300 then
+		note = string.sub(note, 1, 300)
+	end
+	return note
+end
+
+local function keyFor(dataModel: DataModel): string
+	local gameId = dataModel.GameId > 0 and tostring(dataModel.GameId) or "local"
+	local placeId = dataModel.PlaceId > 0 and tostring(dataModel.PlaceId) or "file"
+	return ("LaunchGateState_%s_%s"):format(gameId, placeId)
+end
+
+local function normalizeState(raw: any, config: any): any
+	local state = {
+		schemaVersion = 1,
+		gates = {},
+	}
+	for _, gate in ipairs(config.manualGates) do
+		local rawGate = type(raw) == "table" and type(raw.gates) == "table" and raw.gates[gate.id] or nil
+		local status = type(rawGate) == "table" and rawGate.status or "NOT_RUN"
+		if not VALID_STATUSES[status] then
+			status = "NOT_RUN"
+		end
+		state.gates[gate.id] = {
+			status = status,
+			note = sanitizeNote(type(rawGate) == "table" and rawGate.note or ""),
+			updatedAt = type(rawGate) == "table" and tonumber(rawGate.updatedAt) or nil,
+		}
+	end
+	return state
+end
+
+function Persistence.load(pluginRef: Plugin, dataModel: DataModel, config: any): any
+	local ok, raw = pcall(function()
+		return pluginRef:GetSetting(keyFor(dataModel))
+	end)
+	return normalizeState(ok and raw or nil, config)
+end
+
+function Persistence.save(pluginRef: Plugin, dataModel: DataModel, state: any): (boolean, string?)
+	local key = keyFor(dataModel)
+	local ok, message = pcall(function()
+		pluginRef:SetSetting(key, state)
+	end)
+	if not ok then
+		return false, tostring(message)
+	end
+	return true, nil
+end
+
+function Persistence.updateGate(state: any, gateId: string, status: string, note: string): any
+	if not VALID_STATUSES[status] then
+		status = "NOT_RUN"
+	end
+	state.gates[gateId] = {
+		status = status,
+		note = sanitizeNote(note),
+		updatedAt = os.time(),
+	}
+	return state
+end
+
+return Persistence
+]]></ProtectedString>
+<string name="Name">Persistence</string>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX13">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local Report = {}
+
+local function lineForCheck(check: any): string
+	local required = check.required and " [REQUIRED]" or ""
+	return ("[%s]%s %s — %s"):format(check.status, required, check.label, check.message)
+end
+
+function Report.build(scan: any, config: any, state: any, evaluation: any, configWarnings: { string }): string
+	local lines = {
+		"LaunchGate QA — Release Readiness Report",
+		("Generated: %s"):format(scan.generatedAt),
+		("Release status: %s"):format(evaluation.status),
+		"",
+		"AUTOMATED CHECKS",
+	}
+
+	for _, check in ipairs(scan.checks) do
+		table.insert(lines, lineForCheck(check))
+	end
+
+	table.insert(lines, "")
+	table.insert(lines, "MANUAL RELEASE GATES")
+	for _, gate in ipairs(config.manualGates) do
+		local gateState = state.gates[gate.id] or { status = "NOT_RUN", note = "" }
+		local required = gate.required and " [REQUIRED]" or ""
+		local note = gateState.note ~= "" and (" — " .. gateState.note) or ""
+		table.insert(lines, ("[%s]%s %s (%s)%s"):format(gateState.status, required, gate.label, gate.severity, note))
+	end
+
+	table.insert(lines, "")
+	table.insert(lines, "SCENE STATISTICS")
+	local keys = {}
+	for key in pairs(scan.stats) do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		table.insert(lines, ("%s: %s"):format(key, tostring(scan.stats[key])))
+	end
+
+	if #configWarnings > 0 then
+		table.insert(lines, "")
+		table.insert(lines, "CONFIGURATION WARNINGS")
+		for _, warning in ipairs(configWarnings) do
+			table.insert(lines, "- " .. warning)
+		end
+	end
+
+	table.insert(lines, "")
+	table.insert(lines, "A READY result means configured checks passed. It is not a guarantee that the experience is defect-free.")
+	return table.concat(lines, "\n")
+end
+
+return Report
+]]></ProtectedString>
+<string name="Name">Report</string>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX14">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local Scanner = {}
+
+local function addCheck(checks: { any }, id: string, label: string, status: string, message: string, required: boolean?)
+	table.insert(checks, {
+		id = id,
+		label = label,
+		status = status,
+		message = message,
+		required = required == true,
+	})
+end
+
+local function findByPath(dataModel: DataModel, rawPath: string): Instance?
+	local path = rawPath:gsub("^game%.", ""):gsub("^Game%.", "")
+	local current: Instance = dataModel
+	for segment in path:gmatch("[^%.]+") do
+		local nextInstance: Instance? = nil
+		if current == dataModel then
+			local ok, service = pcall(function()
+				return dataModel:GetService(segment)
+			end)
+			if ok then
+				nextInstance = service
+			else
+				nextInstance = current:FindFirstChild(segment)
+			end
+		else
+			nextInstance = current:FindFirstChild(segment)
+		end
+		if nextInstance == nil then
+			return nil
+		end
+		current = nextInstance
+	end
+	return current
+end
+
+local function isCharacterOrTool(instance: Instance): boolean
+	local current = instance.Parent
+	while current ~= nil and current ~= game.Workspace do
+		if current:IsA("Tool") then
+			return true
+		end
+		if current:IsA("Model") and current:FindFirstChildOfClass("Humanoid") ~= nil then
+			return true
+		end
+		current = current.Parent
+	end
+	return false
+end
+
+local function thresholdCheck(checks: { any }, id: string, label: string, value: number, limit: number)
+	if value > limit then
+		addCheck(checks, id, label, "WARN", ("%d exceeds configured advisory limit %d"):format(value, limit), false)
+	else
+		addCheck(checks, id, label, "PASS", ("%d of %d advisory limit"):format(value, limit), false)
+	end
+end
+
+function Scanner.scan(dataModel: DataModel, config: any, yieldCallback: ((number, number) -> ())?): any
+	local checks = {}
+	local stats = {
+		instances = 0,
+		disabledScripts = 0,
+		unanchoredParts = 0,
+		particleEmitters = 0,
+		activeSounds = 0,
+		activeLights = 0,
+		remotes = 0,
+	}
+	local disabledSamples = {}
+
+	local published = dataModel.PlaceId > 0 and dataModel.GameId > 0
+	addCheck(
+		checks,
+		"place_published",
+		"Published place identity",
+		published and "PASS" or "FAIL",
+		published and ("PlaceId %d / GameId %d"):format(dataModel.PlaceId, dataModel.GameId) or "This file is not associated with a published place",
+		true
+	)
+
+	local descendants = dataModel:GetDescendants()
+	stats.instances = #descendants
+	for index, instance in ipairs(descendants) do
+		if instance:IsA("BaseScript") and instance.Disabled then
+			stats.disabledScripts += 1
+			if #disabledSamples < 5 then
+				table.insert(disabledSamples, instance:GetFullName())
+			end
+		elseif instance:IsA("BasePart") and not instance.Anchored and instance:IsDescendantOf(dataModel.Workspace) and not isCharacterOrTool(instance) then
+			stats.unanchoredParts += 1
+		elseif instance:IsA("ParticleEmitter") and instance.Enabled then
+			stats.particleEmitters += 1
+		elseif instance:IsA("Sound") and instance.Playing then
+			stats.activeSounds += 1
+		elseif instance:IsA("Light") and instance.Enabled then
+			stats.activeLights += 1
+		elseif instance:IsA("RemoteEvent") or instance:IsA("RemoteFunction") then
+			stats.remotes += 1
+		end
+
+		if yieldCallback ~= nil and index % 1000 == 0 then
+			yieldCallback(index, #descendants)
+		end
+	end
+
+	if stats.disabledScripts > 0 then
+		local sampleText = #disabledSamples > 0 and (" Examples: " .. table.concat(disabledSamples, "; ")) or ""
+		addCheck(checks, "disabled_scripts", "Disabled scripts", "WARN", ("Found %d disabled scripts.%s"):format(stats.disabledScripts, sampleText), false)
+	else
+		addCheck(checks, "disabled_scripts", "Disabled scripts", "PASS", "No disabled scripts found", false)
+	end
+
+	addCheck(checks, "remote_inventory", "Remote inventory", "INFO", ("Found %d RemoteEvent/RemoteFunction instances; complete the manual security gate"):format(stats.remotes), false)
+	thresholdCheck(checks, "instance_budget", "Scene instance budget", stats.instances, config.thresholds.maxInstances)
+	thresholdCheck(checks, "unanchored_budget", "Unanchored workspace parts", stats.unanchoredParts, config.thresholds.maxUnanchoredParts)
+	thresholdCheck(checks, "particle_budget", "Enabled particle emitters", stats.particleEmitters, config.thresholds.maxParticleEmitters)
+	thresholdCheck(checks, "sound_budget", "Playing sounds", stats.activeSounds, config.thresholds.maxActiveSounds)
+
+	for _, rule in ipairs(config.requiredInstances) do
+		local instance = findByPath(dataModel, rule.path)
+		if instance == nil then
+			addCheck(checks, rule.id, rule.label, rule.required and "FAIL" or "WARN", ("Missing %s"):format(rule.path), rule.required)
+		elseif rule.className ~= nil and not instance:IsA(rule.className) then
+			addCheck(checks, rule.id, rule.label, rule.required and "FAIL" or "WARN", ("%s is %s, expected %s"):format(rule.path, instance.ClassName, rule.className), rule.required)
+		else
+			addCheck(checks, rule.id, rule.label, "PASS", ("Found %s (%s)"):format(rule.path, instance.ClassName), rule.required)
+		end
+	end
+
+	for _, rule in ipairs(config.propertyChecks) do
+		local instance = findByPath(dataModel, rule.path)
+		if instance == nil then
+			addCheck(checks, rule.id, rule.label, rule.required and "FAIL" or "WARN", ("Missing %s"):format(rule.path), rule.required)
+		else
+			local ok, actual = pcall(function()
+				return (instance :: any)[rule.property]
+			end)
+			if not ok then
+				addCheck(checks, rule.id, rule.label, rule.required and "FAIL" or "WARN", ("%s has no readable property %s"):format(rule.path, rule.property), rule.required)
+			elseif actual ~= rule.expected then
+				addCheck(checks, rule.id, rule.label, rule.required and "FAIL" or "WARN", ("Expected %s, found %s"):format(tostring(rule.expected), tostring(actual)), rule.required)
+			else
+				addCheck(checks, rule.id, rule.label, "PASS", ("%s.%s = %s"):format(rule.path, rule.property, tostring(actual)), rule.required)
+			end
+		end
+	end
+
+	return {
+		generatedAt = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+		checks = checks,
+		stats = stats,
+	}
+end
+
+return Scanner
+]]></ProtectedString>
+<string name="Name">Scanner</string>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX15">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local Status = {}
+
+function Status.evaluate(scan: any, config: any, state: any): any
+	local counts = {
+		pass = 0,
+		warn = 0,
+		fail = 0,
+		info = 0,
+		notRun = 0,
+	}
+	local hasRequiredFailure = false
+	local hasRequiredNotRun = false
+
+	for _, check in ipairs(scan.checks) do
+		local key = string.lower(check.status == "NOT_RUN" and "notRun" or check.status)
+		if key == "not_run" then
+			key = "notRun"
+		end
+		if counts[key] ~= nil then
+			counts[key] += 1
+		end
+		if check.required and check.status == "FAIL" then
+			hasRequiredFailure = true
+		end
+	end
+
+	for _, gate in ipairs(config.manualGates) do
+		local gateState = state.gates[gate.id]
+		local gateStatus = gateState ~= nil and gateState.status or "NOT_RUN"
+		if gateStatus == "PASS" then
+			counts.pass += 1
+		elseif gateStatus == "FAIL" then
+			counts.fail += 1
+			if gate.required then
+				hasRequiredFailure = true
+			end
+		else
+			counts.notRun += 1
+			if gate.required then
+				hasRequiredNotRun = true
+			end
+		end
+	end
+
+	local releaseStatus = "READY"
+	if hasRequiredFailure then
+		releaseStatus = "NO-GO"
+	elseif hasRequiredNotRun then
+		releaseStatus = "HOLD"
+	end
+
+	return {
+		status = releaseStatus,
+		counts = counts,
+	}
+end
+
+return Status
+]]></ProtectedString>
+<string name="Name">Status</string>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX16">
+<Properties>
+<ProtectedString name="Source"><![CDATA[--!strict
+
+local UI = {}
+UI.__index = UI
+
+local COLORS = {
+	background = Color3.fromRGB(24, 27, 34),
+	panel = Color3.fromRGB(33, 37, 46),
+	panelRaised = Color3.fromRGB(43, 48, 59),
+	border = Color3.fromRGB(67, 74, 89),
+	text = Color3.fromRGB(238, 241, 247),
+	muted = Color3.fromRGB(165, 173, 190),
+	accent = Color3.fromRGB(82, 156, 255),
+	pass = Color3.fromRGB(65, 190, 116),
+	warn = Color3.fromRGB(232, 176, 64),
+	fail = Color3.fromRGB(232, 82, 91),
+	info = Color3.fromRGB(104, 171, 255),
+}
+
+local function addCorner(parent: Instance, radius: number?)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius or 6)
+	corner.Parent = parent
+end
+
+local function addStroke(parent: Instance, color: Color3?)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color or COLORS.border
+	stroke.Thickness = 1
+	stroke.Parent = parent
+end
+
+local function createLabel(parent: Instance, text: string, size: UDim2, bold: boolean?): TextLabel
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = size
+	label.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+	label.Text = text
+	label.TextColor3 = COLORS.text
+	label.TextSize = 13
+	label.TextWrapped = true
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.Parent = parent
+	return label
+end
+
+local function createButton(parent: Instance, text: string, size: UDim2, color: Color3?): TextButton
+	local button = Instance.new("TextButton")
+	button.AutoButtonColor = true
+	button.BackgroundColor3 = color or COLORS.panelRaised
+	button.Size = size
+	button.Font = Enum.Font.GothamBold
+	button.Text = text
+	button.TextColor3 = COLORS.text
+	button.TextSize = 12
+	button.Parent = parent
+	addCorner(button, 6)
+	addStroke(button)
+	return button
+end
+
+local function statusColor(status: string): Color3
+	if status == "PASS" or status == "READY" then
+		return COLORS.pass
+	elseif status == "FAIL" or status == "NO-GO" then
+		return COLORS.fail
+	elseif status == "WARN" or status == "HOLD" or status == "NOT_RUN" then
+		return COLORS.warn
+	end
+	return COLORS.info
+end
+
+local function clearGenerated(parent: Instance)
+	for _, child in ipairs(parent:GetChildren()) do
+		if child:GetAttribute("LaunchGateGenerated") then
+			child:Destroy()
+		end
+	end
+end
+
+local function createScrollingPage(parent: Instance): ScrollingFrame
+	local page = Instance.new("ScrollingFrame")
+	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
+	page.Size = UDim2.fromScale(1, 1)
+	page.CanvasSize = UDim2.fromOffset(0, 0)
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.ScrollBarThickness = 5
+	page.ScrollBarImageColor3 = COLORS.border
+	page.Visible = false
+	page.Parent = parent
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 10)
+	padding.PaddingBottom = UDim.new(0, 10)
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.Parent = page
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = page
+	return page
+end
+
+function UI.new(widget: DockWidgetPluginGui, callbacks: any): any
+	local self = setmetatable({}, UI)
+	self.callbacks = callbacks
+	self.pages = {}
+	self.tabButtons = {}
+
+	local root = Instance.new("Frame")
+	root.Name = "LaunchGateRoot"
+	root.BackgroundColor3 = COLORS.background
+	root.BorderSizePixel = 0
+	root.Size = UDim2.fromScale(1, 1)
+	root.Parent = widget
+
+	local header = Instance.new("Frame")
+	header.BackgroundColor3 = COLORS.panel
+	header.BorderSizePixel = 0
+	header.Size = UDim2.new(1, 0, 0, 58)
+	header.Parent = root
+
+	local title = createLabel(header, "LaunchGate QA", UDim2.new(1, -128, 0, 26), true)
+	title.Position = UDim2.fromOffset(12, 7)
+	title.TextSize = 16
+
+	local subtitle = createLabel(header, "Release readiness without false confidence", UDim2.new(1, -128, 0, 18), false)
+	subtitle.Position = UDim2.fromOffset(12, 32)
+	subtitle.TextColor3 = COLORS.muted
+	subtitle.TextSize = 11
+
+	self.statusBadge = createLabel(header, "NOT SCANNED", UDim2.fromOffset(108, 30), true)
+	self.statusBadge.AnchorPoint = Vector2.new(1, 0.5)
+	self.statusBadge.Position = UDim2.new(1, -10, 0.5, 0)
+	self.statusBadge.BackgroundColor3 = COLORS.panelRaised
+	self.statusBadge.BackgroundTransparency = 0
+	self.statusBadge.TextXAlignment = Enum.TextXAlignment.Center
+	self.statusBadge.TextSize = 11
+	addCorner(self.statusBadge, 6)
+
+	local tabs = Instance.new("Frame")
+	tabs.BackgroundColor3 = COLORS.panel
+	tabs.BorderSizePixel = 0
+	tabs.Position = UDim2.fromOffset(0, 58)
+	tabs.Size = UDim2.new(1, 0, 0, 38)
+	tabs.Parent = root
+
+	local tabLayout = Instance.new("UIListLayout")
+	tabLayout.FillDirection = Enum.FillDirection.Horizontal
+	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	tabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	tabLayout.Padding = UDim.new(0, 4)
+	tabLayout.Parent = tabs
+
+	local content = Instance.new("Frame")
+	content.BackgroundTransparency = 1
+	content.Position = UDim2.fromOffset(0, 96)
+	content.Size = UDim2.new(1, 0, 1, -96)
+	content.Parent = root
+
+	local tabNames = { "Scan", "Checks", "Gates", "Report" }
+	for _, name in ipairs(tabNames) do
+		local button = createButton(tabs, name, UDim2.new(0.24, -4, 0, 28))
+		self.tabButtons[name] = button
+		button.Activated:Connect(function()
+			self:showPage(name)
+		end)
+	end
+
+	self.pages.Scan = createScrollingPage(content)
+	self.pages.Checks = createScrollingPage(content)
+	self.pages.Gates = createScrollingPage(content)
+	self.pages.Report = createScrollingPage(content)
+
+	local intro = createLabel(self.pages.Scan, "Run a read-only scan, then complete every required manual gate before release.", UDim2.new(1, 0, 0, 48), false)
+	intro.LayoutOrder = 1
+	intro.TextColor3 = COLORS.muted
+
+	self.runButton = createButton(self.pages.Scan, "Run read-only scan", UDim2.new(1, 0, 0, 38), COLORS.accent)
+	self.runButton.LayoutOrder = 2
+	self.runButton.Activated:Connect(function()
+		self.callbacks.onScan()
+	end)
+
+	self.progressLabel = createLabel(self.pages.Scan, "No scan has been run.", UDim2.new(1, 0, 0, 34), false)
+	self.progressLabel.LayoutOrder = 3
+	self.progressLabel.TextColor3 = COLORS.muted
+
+	self.summaryCard = Instance.new("Frame")
+	self.summaryCard.BackgroundColor3 = COLORS.panel
+	self.summaryCard.Size = UDim2.new(1, 0, 0, 112)
+	self.summaryCard.LayoutOrder = 4
+	self.summaryCard.Parent = self.pages.Scan
+	addCorner(self.summaryCard, 7)
+	addStroke(self.summaryCard)
+
+	self.summaryText = createLabel(self.summaryCard, "Automated checks and manual gate counts will appear here.", UDim2.new(1, -20, 1, -20), false)
+	self.summaryText.Position = UDim2.fromOffset(10, 10)
+	self.summaryText.TextYAlignment = Enum.TextYAlignment.Top
+
+	self.checksEmpty = createLabel(self.pages.Checks, "Run a scan to populate automated checks.", UDim2.new(1, 0, 0, 42), false)
+	self.checksEmpty.TextColor3 = COLORS.muted
+
+	self.reportBox = Instance.new("TextBox")
+	self.reportBox.BackgroundColor3 = COLORS.panel
+	self.reportBox.ClearTextOnFocus = false
+	self.reportBox.Font = Enum.Font.Code
+	self.reportBox.MultiLine = true
+	self.reportBox.PlaceholderText = "Run a scan to generate a report."
+	self.reportBox.Size = UDim2.new(1, 0, 0, 420)
+	self.reportBox.Text = ""
+	self.reportBox.TextColor3 = COLORS.text
+	self.reportBox.TextEditable = false
+	self.reportBox.TextSize = 12
+	self.reportBox.TextWrapped = false
+	self.reportBox.TextXAlignment = Enum.TextXAlignment.Left
+	self.reportBox.TextYAlignment = Enum.TextYAlignment.Top
+	self.reportBox.Parent = self.pages.Report
+	addCorner(self.reportBox, 6)
+	addStroke(self.reportBox)
+
+	self.exportButton = createButton(self.pages.Report, "Export report to ServerStorage", UDim2.new(1, 0, 0, 38), COLORS.accent)
+	self.exportButton.LayoutOrder = 2
+	self.exportButton.Activated:Connect(function()
+		self.callbacks.onExport()
+	end)
+
+	self.reportNotice = createLabel(self.pages.Report, "Export is explicit and creates a StringValue that can be undone.", UDim2.new(1, 0, 0, 38), false)
+	self.reportNotice.LayoutOrder = 3
+	self.reportNotice.TextColor3 = COLORS.muted
+	self.reportNotice.TextSize = 11
+
+	self:showPage("Scan")
+	return self
+end
+
+function UI:showPage(name: string)
+	for pageName, page in pairs(self.pages) do
+		page.Visible = pageName == name
+		self.tabButtons[pageName].BackgroundColor3 = pageName == name and COLORS.accent or COLORS.panelRaised
+	end
+end
+
+function UI:setBusy(busy: boolean, message: string?)
+	self.runButton.Active = not busy
+	self.runButton.AutoButtonColor = not busy
+	self.runButton.Text = busy and "Scanning…" or "Run read-only scan"
+	if message ~= nil then
+		self.progressLabel.Text = message
+	end
+end
+
+function UI:setStatus(status: string)
+	self.statusBadge.Text = status
+	self.statusBadge.BackgroundColor3 = statusColor(status)
+end
+
+function UI:renderChecks(scan: any)
+	clearGenerated(self.pages.Checks)
+	self.checksEmpty.Visible = #scan.checks == 0
+	for index, check in ipairs(scan.checks) do
+		local card = Instance.new("Frame")
+		card.Name = "Check_" .. check.id
+		card.BackgroundColor3 = COLORS.panel
+		card.Size = UDim2.new(1, 0, 0, 82)
+		card.LayoutOrder = index + 1
+		card:SetAttribute("LaunchGateGenerated", true)
+		card.Parent = self.pages.Checks
+		addCorner(card, 7)
+		addStroke(card, statusColor(check.status))
+
+		local badge = createLabel(card, check.status, UDim2.fromOffset(72, 24), true)
+		badge.Position = UDim2.fromOffset(9, 9)
+		badge.BackgroundColor3 = statusColor(check.status)
+		badge.BackgroundTransparency = 0
+		badge.TextXAlignment = Enum.TextXAlignment.Center
+		badge.TextSize = 10
+		addCorner(badge, 5)
+
+		local label = createLabel(card, check.label, UDim2.new(1, -100, 0, 24), true)
+		label.Position = UDim2.fromOffset(90, 9)
+
+		local detail = createLabel(card, check.message, UDim2.new(1, -18, 0, 38), false)
+		detail.Position = UDim2.fromOffset(9, 38)
+		detail.TextColor3 = COLORS.muted
+		detail.TextSize = 11
+		detail.TextYAlignment = Enum.TextYAlignment.Top
+	end
+end
+
+function UI:renderGates(config: any, state: any)
+	clearGenerated(self.pages.Gates)
+	for index, gate in ipairs(config.manualGates) do
+		local gateState = state.gates[gate.id] or { status = "NOT_RUN", note = "" }
+		local card = Instance.new("Frame")
+		card.Name = "Gate_" .. gate.id
+		card.BackgroundColor3 = COLORS.panel
+		card.Size = UDim2.new(1, 0, 0, 116)
+		card.LayoutOrder = index
+		card:SetAttribute("LaunchGateGenerated", true)
+		card.Parent = self.pages.Gates
+		addCorner(card, 7)
+		addStroke(card)
+
+		local title = createLabel(card, gate.label, UDim2.new(1, -120, 0, 28), true)
+		title.Position = UDim2.fromOffset(10, 7)
+		local meta = createLabel(card, ("%s · %s"):format(gate.severity, gate.required and "required" or "optional"), UDim2.new(1, -20, 0, 20), false)
+		meta.Position = UDim2.fromOffset(10, 33)
+		meta.TextColor3 = COLORS.muted
+		meta.TextSize = 10
+
+		local statusButton = createButton(card, gateState.status, UDim2.fromOffset(102, 30), statusColor(gateState.status))
+		statusButton.AnchorPoint = Vector2.new(1, 0)
+		statusButton.Position = UDim2.new(1, -9, 0, 9)
+
+		local note = Instance.new("TextBox")
+		note.BackgroundColor3 = COLORS.panelRaised
+		note.ClearTextOnFocus = false
+		note.Font = Enum.Font.Gotham
+		note.PlaceholderText = "Evidence note (single line)"
+		note.Position = UDim2.fromOffset(9, 67)
+		note.Size = UDim2.new(1, -18, 0, 36)
+		note.Text = gateState.note
+		note.TextColor3 = COLORS.text
+		note.TextSize = 11
+		note.TextXAlignment = Enum.TextXAlignment.Left
+		note.Parent = card
+		addCorner(note, 5)
+		addStroke(note)
+
+		local function save(status: string)
+			self.callbacks.onGateChange(gate.id, status, note.Text)
+		end
+
+		statusButton.Activated:Connect(function()
+			local nextStatus = statusButton.Text == "NOT_RUN" and "PASS" or (statusButton.Text == "PASS" and "FAIL" or "NOT_RUN")
+			statusButton.Text = nextStatus
+			statusButton.BackgroundColor3 = statusColor(nextStatus)
+			save(nextStatus)
+		end)
+		note.FocusLost:Connect(function()
+			save(statusButton.Text)
+		end)
+	end
+end
+
+function UI:setData(config: any, state: any, scan: any, evaluation: any, report: string, warnings: { string })
+	self:setStatus(evaluation.status)
+	self:renderChecks(scan)
+	self:renderGates(config, state)
+	self.reportBox.Text = report
+	self.progressLabel.Text = ("Scan completed at %s"):format(scan.generatedAt)
+	self.summaryText.Text = ("Release status: %s\nAutomated: %d pass, %d warn, %d fail, %d info\nManual gates not run: %d\nConfiguration warnings: %d"):format(
+		evaluation.status,
+		evaluation.counts.pass,
+		evaluation.counts.warn,
+		evaluation.counts.fail,
+		evaluation.counts.info,
+		evaluation.counts.notRun,
+		#warnings
+	)
+end
+
+return UI
+]]></ProtectedString>
+<string name="Name">UI</string>
+</Properties>
+
+</Item>
+</Item>
+</Item>
+</roblox>

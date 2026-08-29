@@ -1,0 +1,5 @@
+Copyright (c) 2026. All rights reserved.
+
+Purchase grants the purchaser a non-exclusive license to use LaunchGate QA in Roblox Studio for projects they own or are authorized to develop. Redistribution, resale, sublicensing, or publication of the plugin source or packaged asset is not permitted.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. A READY RESULT IS NOT A GUARANTEE THAT AN EXPERIENCE IS DEFECT-FREE, SECURE, COMPLIANT, OR COMMERCIALLY SUCCESSFUL.

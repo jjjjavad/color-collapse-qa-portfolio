@@ -1,0 +1,12 @@
+{
+  "name": "LaunchGateQA",
+  "tree": {
+    "$className": "Model",
+    "Main": {
+      "$path": "src/Main.server.lua"
+    },
+    "Modules": {
+      "$path": "src/Modules"
+    }
+  }
+}
